@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VibeCheck — by Alfa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Caveat:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --purple:#7B51FF;--green:#00C896;--blue:#5B9CF6;--amber:#F5A623;--pink:#E06FA0;
+  --bg:#090909;--surface:#111;--surface2:#161616;
+  --text:#f0f0f0;--text2:#999;--text3:#444;--border:#1e1e1e;--border2:#2a2a2a;
+}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow-x:hidden;}
+#bg-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;}
+.app{position:relative;z-index:1;max-width:700px;margin:0 auto;padding:3rem 1.5rem 5rem;}
+.doodle-float{position:fixed;pointer-events:none;opacity:0.18;z-index:0;}
+.header{margin-bottom:2.5rem;opacity:0;transform:translateY(20px);animation:fadeUp 0.6s ease forwards;position:relative;}
+.logo-row{display:flex;align-items:center;gap:12px;margin-bottom:0.3rem;position:relative;}
+.logo-dot{width:10px;height:10px;border-radius:50%;background:var(--purple);box-shadow:0 0 14px var(--purple);flex-shrink:0;}
+.logo{font-family:'Syne',sans-serif;font-size:2.8rem;font-weight:800;color:#fff;letter-spacing:-0.04em;}
+.logo-underline{position:absolute;bottom:-6px;left:18px;pointer-events:none;}
+.tagline{font-size:1rem;color:#555;margin-left:22px;font-family:'Caveat',cursive;}
+.streak-bar{display:flex;align-items:center;gap:10px;margin-bottom:2rem;opacity:0;animation:fadeUp 0.6s 0.1s ease forwards;}
+.streak-pill{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:5px 14px;font-size:12px;color:var(--text2);}
+.streak-num{color:var(--amber);font-weight:700;font-family:'Syne',sans-serif;}
+.input-section{margin-bottom:1.5rem;opacity:0;animation:fadeUp 0.6s 0.15s ease forwards;position:relative;}
+.input-hint{position:absolute;top:-28px;right:160px;font-family:'Caveat',cursive;font-size:13px;color:#444;pointer-events:none;transform:rotate(-3deg);}
+.input-arrow{position:absolute;top:-24px;right:122px;pointer-events:none;opacity:0.25;}
+.input-wrap{position:relative;}
+.input-wrap:hover .mood-input:not(:focus){border-color:#2a2a2a;transform:translateY(-1px);}
+.mood-input{width:100%;resize:none;height:90px;font-family:'DM Sans',sans-serif;font-size:0.95rem;padding:14px 130px 14px 16px;border-radius:14px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);line-height:1.6;outline:none;transition:border-color 0.25s,box-shadow 0.25s,transform 0.2s;}
+.mood-input::placeholder{color:var(--text3);}
+.mood-input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(123,81,255,0.12);transform:scale(1.01);}
+.check-btn{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-family:'Syne',sans-serif;font-weight:700;font-size:0.82rem;padding:10px 18px;border-radius:10px;border:none;background:var(--purple);color:#fff;cursor:pointer;transition:background 0.15s,transform 0.15s,box-shadow 0.15s;white-space:nowrap;}
+.check-btn:hover{background:#6940e8;box-shadow:0 4px 20px rgba(123,81,255,0.4);transform:translateY(-50%) scale(1.05);}
+.check-btn:active{transform:translateY(-50%) scale(0.97);}
+.check-btn:disabled{background:#222;color:#444;cursor:not-allowed;box-shadow:none;}
+.mood-tag{display:none;align-items:center;gap:6px;font-size:11px;padding:5px 14px;border-radius:20px;background:var(--surface);border:1px solid var(--border2);color:var(--text2);margin-bottom:1.2rem;letter-spacing:0.04em;width:fit-content;}
+.mood-tag span{color:var(--purple);font-weight:600;}
+.mood-tag.visible{display:inline-flex;}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.2rem;}
+.card{background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:1.1rem 1.2rem 1.2rem;min-height:110px;opacity:0;transform:translateY(12px) scale(0.98);transition:opacity 0.4s ease,transform 0.4s ease,border-color 0.2s;position:relative;overflow:hidden;}
+.card:hover{border-color:var(--border2);transform:translateY(-3px) scale(1.01) !important;}
+.card.show{opacity:1;transform:translateY(0) scale(1);}
+.card.empty{opacity:1;transform:none;}
+.card-icon{position:absolute;top:10px;right:12px;opacity:0.22;}
+.card-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px;}
+.card-content{font-size:0.88rem;line-height:1.6;color:#bbb;}
+.card.empty .card-content{color:#2a2a2a;font-style:italic;font-size:0.82rem;}
+.card.music .card-label{color:var(--green);}
+.card.task .card-label{color:var(--blue);}
+.card.joke .card-label{color:var(--amber);}
+.card.hype .card-label{color:var(--pink);}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:2rem;}
+.action-btn{font-size:0.82rem;color:var(--text3);background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:7px 16px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:color 0.15s,border-color 0.15s,transform 0.15s;}
+.action-btn:hover{color:var(--text);border-color:#555;transform:translateY(-1px);}
+.action-btn.copied{color:var(--green);border-color:var(--green);}
+.history-section{opacity:0;animation:fadeUp 0.5s 0.2s ease forwards;}
+.history-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.history-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);}
+.history-list{display:flex;flex-direction:column;gap:8px;}
+.history-item{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:0.83rem;transition:border-color 0.2s;}
+.history-item:hover{border-color:var(--border2);}
+.history-mood{color:var(--purple);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:0.06em;min-width:65px;}
+.history-text{color:var(--text2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.history-time{color:var(--text3);font-size:10px;white-space:nowrap;}
+.footer{margin-top:3rem;padding-top:1.2rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.footer-left{font-size:10px;color:var(--text3);letter-spacing:0.06em;}
+.footer-right{font-size:13px;color:var(--purple);font-family:'Caveat',cursive;display:flex;align-items:center;gap:6px;}
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:#1a1a1a;border:1px solid var(--border2);border-radius:10px;padding:10px 20px;font-size:0.85rem;color:var(--text);opacity:0;transition:opacity 0.3s,transform 0.3s;pointer-events:none;z-index:100;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0);}}
+@keyframes floatY{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(-8px) rotate(3deg);}}
+@keyframes floatY2{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(-6px) rotate(-2deg);}}
+@keyframes spinSlow{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+@keyframes wiggle{0%,100%{transform:rotate(-3deg);}50%{transform:rotate(3deg);}}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+
+<!-- floating doodles -->
+<div class="doodle-float" style="top:5vh;right:4vw;animation:floatY 5s ease-in-out infinite;">
+  <svg width="56" height="56" viewBox="0 0 56 56" fill="none"><path d="M28 4 L32 20 L50 20 L36 30 L41 48 L28 38 L15 48 L20 30 L6 20 L24 20 Z" stroke="#7B51FF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</div>
+<div class="doodle-float" style="top:18vh;left:2vw;animation:floatY2 7s 1s ease-in-out infinite;">
+  <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><path d="M19 34 L19 14 L37 9 L37 27" stroke="#00C896" stroke-width="1.5" stroke-linecap="round"/><circle cx="16" cy="36" r="4" stroke="#00C896" stroke-width="1.5" fill="none"/><circle cx="34" cy="29" r="4" stroke="#00C896" stroke-width="1.5" fill="none"/></svg>
+</div>
+<div class="doodle-float" style="top:50vh;right:2vw;animation:floatY 6s 2s ease-in-out infinite;">
+  <svg width="52" height="52" viewBox="0 0 52 52" fill="none"><path d="M30 5 L17 27 L26 27 L22 48 L38 22 L28 22 Z" stroke="#F5A623" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+</div>
+<div class="doodle-float" style="bottom:30vh;left:2vw;animation:floatY2 8s 0.5s ease-in-out infinite;">
+  <svg width="44" height="44" viewBox="0 0 44 44" fill="none"><path d="M22 38 C22 38 4 26 4 14 C4 9 8 5 13 5 C16 5 19 7 22 10 C25 7 28 5 31 5 C36 5 40 9 40 14 C40 26 22 38 22 38Z" stroke="#E06FA0" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+</div>
+<div class="doodle-float" style="top:35vh;right:5vw;opacity:0.1;animation:spinSlow 25s linear infinite;">
+  <svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M34 34 C34 34 42 26 42 20 C42 14 37 10 32 12 C27 14 25 20 28 25 C31 30 37 31 42 28 C47 25 48 18 44 13 C40 8 33 7 27 10 C21 13 18 20 20 27 C22 34 28 38 35 40" stroke="#7B51FF" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+</div>
+<div class="doodle-float" style="bottom:15vh;right:3vw;animation:floatY 9s 3s ease-in-out infinite;">
+  <svg width="50" height="24" viewBox="0 0 50 24" fill="none"><path d="M2 12 C8 4 14 20 20 12 C26 4 32 20 38 12 C42 6 46 16 50 12" stroke="#5B9CF6" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+</div>
+<div class="doodle-float" style="top:75vh;left:3vw;animation:wiggle 4s ease-in-out infinite;">
+  <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="14" stroke="#E06FA0" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/></svg>
+</div>
+
+<div class="app">
+  <div class="header">
+    <div class="logo-row">
+      <div class="logo-dot"></div>
+      <div class="logo">VibeCheck</div>
+      <div class="logo-underline">
+        <svg width="210" height="10" viewBox="0 0 210 10" fill="none"><path d="M2 7 C35 2 70 9 105 5 C140 1 175 8 208 4" stroke="#7B51FF" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.45"/></svg>
+      </div>
+    </div>
+    <div class="tagline">tell me how you're feeling. i'll handle the rest ✦</div>
+  </div>
+
+  <div class="streak-bar">
+    <div class="streak-pill">🔥 Streak: <span class="streak-num" id="streakNum">0</span> days</div>
+    <div class="streak-pill" id="todayPill" style="display:none;">✓ Today's vibe checked</div>
+  </div>
+
+  <div class="input-section">
+    <span class="input-hint">type here!</span>
+    <div class="input-arrow">
+      <svg width="50" height="24" viewBox="0 0 50 24" fill="none"><path d="M4 4 C18 2 40 8 48 20" stroke="#7B51FF" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M48 20 L42 14 M48 20 L43 25" stroke="#7B51FF" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>
+    <div class="input-wrap">
+      <textarea class="mood-input" id="moodInput" placeholder="e.g. I'm feeling super nervous about tomorrow..."></textarea>
+      <button class="check-btn" id="checkBtn" onclick="checkVibe()">Check vibe</button>
+    </div>
+  </div>
+
+  <div class="mood-tag" id="moodTag">vibe detected: <span id="moodLabel">—</span></div>
+
+  <div class="cards" id="cards">
+    <div class="card music empty">
+      <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 18V6l12-3v12" stroke="#00C896" stroke-width="1.5" stroke-linecap="round"/><circle cx="6" cy="18" r="3" stroke="#00C896" stroke-width="1.5" fill="none"/><circle cx="18" cy="15" r="3" stroke="#00C896" stroke-width="1.5" fill="none"/></svg></div>
+      <div class="card-label">Song for you</div><div class="card-content">Your music match will appear here</div>
+    </div>
+    <div class="card task empty">
+      <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 11l3 3L22 4" stroke="#5B9CF6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="#5B9CF6" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+      <div class="card-label">One tiny task</div><div class="card-content">Your micro-mission will appear here</div>
+    </div>
+    <div class="card joke empty">
+      <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#F5A623" stroke-width="1.5" fill="none"/><path d="M8 14s1.5 2 4 2 4-2 4-2" stroke="#F5A623" stroke-width="1.5" stroke-linecap="round"/><circle cx="9" cy="10" r="1" fill="#F5A623"/><circle cx="15" cy="10" r="1" fill="#F5A623"/></svg></div>
+      <div class="card-label">Today's roast</div><div class="card-content">A joke just for your mood</div>
+    </div>
+    <div class="card hype empty">
+      <div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="#E06FA0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+      <div class="card-label">Hype line</div><div class="card-content">Your personal hype will appear here</div>
+    </div>
+  </div>
+
+  <div class="actions" id="actions" style="display:none;">
+    <button class="action-btn" onclick="resetVibe()">↩ check a different vibe</button>
+    <button class="action-btn" id="shareBtn" onclick="shareVibe()">↗ share my vibe</button>
+  </div>
+
+  <div class="history-section" id="historySection" style="display:none;">
+    <div class="history-header">
+      <div class="history-title">Mood history</div>
+      <svg width="40" height="8" viewBox="0 0 40 8" fill="none" style="opacity:0.25;"><path d="M2 4 C7 1 12 7 17 4 C22 1 27 7 32 4 C35 2 37 5 39 4" stroke="#7B51FF" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <div class="footer">
+    <span class="footer-left">VIBECHECK v3.0</span>
+    <div class="footer-right">
+      <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M7 1l1.5 4h4l-3.3 2.4 1.3 4L7 9 3.5 11.4l1.3-4L1.5 5h4z" stroke="#7B51FF" stroke-width="1" fill="none" stroke-linejoin="round"/></svg>
+      built by Alfa
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const canvas=document.getElementById('bg-canvas');
+const ctx=canvas.getContext('2d');
+let W,H,mouse={x:0,y:0},target={x:0,y:0};
+const orbs=[{x:0.75,y:0.15,r:340,c:'rgba(123,81,255,',b:0.08},{x:0.1,y:0.7,r:280,c:'rgba(0,200,150,',b:0.05},{x:0.5,y:0.5,r:200,c:'rgba(91,156,246,',b:0.03},{x:0.85,y:0.8,r:180,c:'rgba(224,111,160,',b:0.04}];
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+function drawBg(){ctx.clearRect(0,0,W,H);const dx=(mouse.x-W/2)/W,dy=(mouse.y-H/2)/H;orbs.forEach(o=>{const px=(o.x+dx*0.07)*W,py=(o.y+dy*0.07)*H,g=ctx.createRadialGradient(px,py,0,px,py,o.r);g.addColorStop(0,o.c+o.b+')');g.addColorStop(1,o.c+'0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,o.r,0,Math.PI*2);ctx.fill();});}
+function loop(){mouse.x+=(target.x-mouse.x)*0.04;mouse.y+=(target.y-mouse.y)*0.04;drawBg();requestAnimationFrame(loop);}
+window.addEventListener('mousemove',e=>{target.x=e.clientX;target.y=e.clientY;});
+window.addEventListener('resize',resize);resize();loop();
+
+const vibes={
+  bored:{label:"bored",songs:["Redbone by Childish Gambino — groovy enough to pull you out of the void","505 by Arctic Monkeys — when boredom feels cinematic","Ribs by Lorde — perfectly captures restless emptiness"],tasks:["Open a random Wikipedia article and read for 5 minutes","Rearrange 3 things on your desk — tiny change, big shift","Text someone you haven't spoken to in over a month"],jokes:["You're so bored you're asking an app what to do. Groundbreaking.","Boredom is just your brain buffering. Try restarting.","You could be napping. Yet here you are. Inspiring."],hypes:["Boredom is the gap before your next great idea. Fill it well.","Every interesting person you admire has sat exactly where you are. Then they got up.","This blank moment is a rare canvas. Use it."]},
+  sad:{label:"sad",songs:["Motion Sickness by Phoebe Bridgers — a hug in song form","Skinny Love by Bon Iver — let it all out","The Night Will Always Win by Manchester Orchestra — beautifully heavy"],tasks:["Write 3 things that made you smile this week — even tiny ones","Make a warm drink and sit with it, no phone","Step outside for 5 minutes, even just to your doorstep"],jokes:["Crying is just your face sweating emotions. Very athletic.","Being sad means you felt something real. That's a flex.","Even the weather has bad days. People still love the rain."],hypes:["You don't have to feel okay right now. But you will again.","Feeling deeply means living fully. That's courage.","The heaviest days always pass. You're closer to okay than you think."]},
+  tired:{label:"tired",songs:["Sleep by Eric Whitacre — beautiful and slow","Breathe (2 AM) by Anna Nalick — soft and soothing","Lua by Bright Eyes — tender and quiet"],tasks:["Put your phone face down for 10 minutes and just breathe","Splash cold water on your face — seriously, it works","Stretch your neck and shoulders right now, 30 seconds"],jokes:["Tired is just your body filing an HR complaint against your schedule.","You're not lazy, you're in power-saving mode.","Your eyes are sending a strongly worded letter to your brain."],hypes:["Rest is not giving up — it's recharging for the next move.","You've been carrying a lot. It's okay to put it down.","Even the best phones need charging. Rest is required."]},
+  happy:{label:"happy",songs:["Golden Hour by JVKE — pure sunshine in a song","Good as Hell by Lizzo — to make it even better","Mr. Blue Sky by ELO — the happiest song ever made"],tasks:["Send a kind message to someone you appreciate right now","Write down what's making you happy — read it on a bad day","Do something small that future-you will thank you for"],jokes:["You're happy AND productive? Pick a struggle.","That much serotonin is suspicious. What did you do?","Good vibes detected. Please do not disturb the ecosystem."],hypes:["Protect this energy fiercely. You deserve this.","This is your baseline. Remember it when things dip.","Happy looks really good on you. Keep going."]},
+  anxious:{label:"anxious",songs:["Weightless by Marconi Union — literally designed to reduce anxiety","Holocene by Bon Iver — grounds you instantly","In My Life by The Beatles — warm and calming"],tasks:["Write down the ONE thing actually worrying you most right now","Take 4 slow breaths — in for 4 counts, out for 6","Name 5 things you can see from where you're sitting"],jokes:["Your brain has 47 tabs open and none are the important one.","Anxiety is just excitement that forgot its paperwork.","Most of what you're worried about won't happen. Your brain is dramatic."],hypes:["You've survived every hard day so far. 100% track record.","The worry means you care. That caring makes you great.","One breath at a time. You don't have to solve it all now."]},
+  nervous:{label:"nervous",songs:["Clair de Lune by Debussy — settle the nerves instantly","Vienna by Billy Joel — slow down, you're moving too fast","The Night We Met by Lord Huron — calm and grounding"],tasks:["Write out exactly what you're nervous about in one sentence","Do 10 slow deep breaths right now — no skipping","Remind yourself: you've been nervous before and survived every time"],jokes:["Nervousness is just your body saying 'I care about this.' Overachiever.","Butterflies in your stomach? Make them fly in formation.","You're nervous? The situation is more scared of you, trust."],hypes:["Nerves mean it matters. That's a good thing.","The best performers get nervous too. Then they crush it.","You are more prepared than you feel right now. Trust yourself."]},
+  motivated:{label:"motivated",songs:["POWER by Kanye West — unstoppable energy","Eye of the Tiger by Survivor — classic for a reason","Run the World by Beyoncé — pure momentum"],tasks:["Write the ONE most important thing to do today and start NOW","Send that message you've been putting off","Set a 25-minute timer and go deep on your most important task"],jokes:["Motivated AND reading this? Go do the thing!","This energy is illegal in 12 countries. Use responsibly.","You woke up and chose violence. Respect."],hypes:["This is your moment. Not tomorrow — right now.","Motivation is rare. Don't waste a single drop.","The version of you that gets things done? That's the real you."]},
+  confused:{label:"confused",songs:["Lost by Frank Ocean — perfectly captures it","Maps by Yeah Yeah Yeahs — finding your way","Help! by The Beatles — timeless for a reason"],tasks:["Write down what you DO know for sure — even one thing","Pick the smallest possible next step and just do that","Talk out loud to yourself — it untangles thoughts"],jokes:["Confused is just your brain running too many updates.","Not knowing is the first step to knowing. Halfway there.","Even GPS recalculates. You're allowed to too."],hypes:["Confusion means you're thinking deeply enough to see complexity. Smart.","You don't need it all figured out. Just the next step.","Every expert was once exactly this confused. You're on track."]},
+  angry:{label:"angry",songs:["Break Stuff by Limp Bizkit — channel it safely","Killing in the Name by RATM — cathartic","So What by Pink — angry and empowered"],tasks:["Write what made you angry without filtering anything","Do 20 jumping jacks right now — move the energy out","Wait 10 minutes before responding to whatever triggered this"],jokes:["Anger is just passion with nowhere to go. Redirect the WiFi.","You're not angry, you just have high standards in a low-standard world.","The Hulk is angry too. Look how iconic he turned out."],hypes:["Your anger is valid. Channel it into something that changes things.","The fire in you? That's fuel. Use it wisely.","Passion and anger are two sides of the same coin. You care deeply."]},
+  lonely:{label:"lonely",songs:["The Sound of Silence by Simon & Garfunkel — you're not alone","Comptine d'un autre été by Yann Tiersen — bittersweet","Lonely by Akon — go ahead, sing along"],tasks:["Text or call one person right now — anyone","Go somewhere with people, even a cafe","Write what kind of connection you're craving right now"],jokes:["You have an AI checking your vibe. Never truly alone.","Even WiFi feels lonely without a signal. Find your network.","The most interesting people are often the loneliest. Good company."],hypes:["Loneliness is temporary. Your connections are still coming.","Being selective about your circle is a strength.","You are worth knowing. Don't forget that."]},
+  hyped:{label:"hyped",songs:["Sicko Mode by Travis Scott — maximum hype","Thunderstruck by AC/DC — electric energy","Can't Hold Us by Macklemore — pure rocket fuel"],tasks:["Channel this NOW — start the hardest task you've been avoiding","Record a voice note of your ideas while you're this energized","Message someone and share this energy — it's contagious"],jokes:["You're this hyped and you're using a vibe app? REDIRECT.","At this energy you could probably bench press a deadline.","Scientists can't explain your current serotonin levels."],hypes:["THIS is the version of you that makes things happen.","You're on fire. The world better keep up.","Rare form today. Don't waste a second of it."]}
+};
+
+function detectMood(t){
+  t=t.toLowerCase();
+  if(/nerv(ous|es|ousness)|jitter|butterfl|shak(y|ing)|apprehens/.test(t))return vibes.nervous;
+  if(/anxi(ous|ety)|stress|worry|worr(ied|ying)|panic|overwhelm|scared|fear/.test(t))return vibes.anxious;
+  if(/angry|anger|furious|mad |pissed|frustrat|irritat|rage/.test(t))return vibes.angry;
+  if(/lonely|alone |isol|no one|nobody|empty inside/.test(t))return vibes.lonely;
+  if(/hyped|pump(ed)?|on fire|lit |turnt|electric|buzz/.test(t))return vibes.hyped;
+  if(/motivat|ready|let.?s go|grind|focus|productive|determinat/.test(t))return vibes.motivated;
+  if(/happy|great|amazing|feel(ing)? good|excit|joy|love|awesome|wonderful|thrilled/.test(t))return vibes.happy;
+  if(/sad|upset|cry|depress| down|low |heartbreak|miss/.test(t))return vibes.sad;
+  if(/tired|exhaust|sleep|fatigue|drained|sleepy|no energy/.test(t))return vibes.tired;
+  if(/confus|lost |unsure|don.?t know|unclear|stuck|what to do/.test(t))return vibes.confused;
+  if(/bor(ed|ing)|nothing to do|idk|restless|meh|blah/.test(t))return vibes.bored;
+  return vibes.bored;
+}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function getHistory(){try{return JSON.parse(localStorage.getItem('vc_h')||'[]');}catch{return[];}}
+function saveHistory(h){try{localStorage.setItem('vc_h',JSON.stringify(h));}catch{}}
+function getStreak(){try{return JSON.parse(localStorage.getItem('vc_s')||'{"count":0,"lastDate":""}');}catch{return{count:0,lastDate:''};}}
+function saveStreak(s){try{localStorage.setItem('vc_s',JSON.stringify(s));}catch{}}
+function updateStreak(){const today=new Date().toDateString();let s=getStreak();if(s.lastDate===today)return;const yest=new Date(Date.now()-86400000).toDateString();s.count=s.lastDate===yest?s.count+1:1;s.lastDate=today;saveStreak(s);document.getElementById('streakNum').textContent=s.count;document.getElementById('todayPill').style.display='inline-flex';}
+function initStreak(){const s=getStreak();document.getElementById('streakNum').textContent=s.count;if(s.lastDate===new Date().toDateString())document.getElementById('todayPill').style.display='inline-flex';}
+function renderHistory(){const h=getHistory();const sec=document.getElementById('historySection');if(!h.length){sec.style.display='none';return;}sec.style.display='block';document.getElementById('historyList').innerHTML=h.slice().reverse().slice(0,6).map(i=>`<div class="history-item"><span class="history-mood">${i.mood}</span><span class="history-text">${i.text}</span><span class="history-time">${i.time}</span></div>`).join('');}
+
+const icons={
+  music:`<div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 18V6l12-3v12" stroke="#00C896" stroke-width="1.5" stroke-linecap="round"/><circle cx="6" cy="18" r="3" stroke="#00C896" stroke-width="1.5" fill="none"/><circle cx="18" cy="15" r="3" stroke="#00C896" stroke-width="1.5" fill="none"/></svg></div>`,
+  task:`<div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 11l3 3L22 4" stroke="#5B9CF6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="#5B9CF6" stroke-width="1.5" stroke-linecap="round"/></svg></div>`,
+  joke:`<div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#F5A623" stroke-width="1.5" fill="none"/><path d="M8 14s1.5 2 4 2 4-2 4-2" stroke="#F5A623" stroke-width="1.5" stroke-linecap="round"/><circle cx="9" cy="10" r="1" fill="#F5A623"/><circle cx="15" cy="10" r="1" fill="#F5A623"/></svg></div>`,
+  hype:`<div class="card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="#E06FA0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>`
+};
+
+let currentResult=null;
+function checkVibe(){
+  const mood=document.getElementById('moodInput').value.trim();if(!mood)return;
+  const btn=document.getElementById('checkBtn');btn.disabled=true;btn.textContent='...';
+  setTimeout(()=>{
+    const vibe=detectMood(mood);currentResult={vibe,mood};
+    document.getElementById('moodLabel').textContent=vibe.label;
+    document.getElementById('moodTag').classList.add('visible');
+    const d={song:pick(vibe.songs),task:pick(vibe.tasks),joke:pick(vibe.jokes),hype:pick(vibe.hypes)};
+    currentResult.card=d;
+    document.getElementById('cards').innerHTML=`
+      <div class="card music">${icons.music}<div class="card-label">Song for you</div><div class="card-content">${d.song}</div></div>
+      <div class="card task">${icons.task}<div class="card-label">One tiny task</div><div class="card-content">${d.task}</div></div>
+      <div class="card joke">${icons.joke}<div class="card-label">Today's roast</div><div class="card-content">${d.joke}</div></div>
+      <div class="card hype">${icons.hype}<div class="card-label">Hype line</div><div class="card-content">${d.hype}</div></div>`;
+    setTimeout(()=>document.querySelectorAll('.card').forEach((c,i)=>setTimeout(()=>c.classList.add('show'),i*100)),30);
+    document.getElementById('actions').style.display='flex';
+    updateStreak();
+    const h=getHistory();const now=new Date();
+    h.push({mood:vibe.label,text:mood,time:now.getHours()+':'+String(now.getMinutes()).padStart(2,'0')});
+    if(h.length>20)h.shift();saveHistory(h);renderHistory();
+    btn.disabled=false;btn.textContent='Check vibe';
+  },350);
+}
+function shareVibe(){
+  if(!currentResult)return;
+  const{vibe,card,mood}=currentResult;
+  const text=`✦ VibeCheck\n"${mood}"\n\nVibe: ${vibe.label}\n🎵 ${card.song}\n✅ ${card.task}\n😂 ${card.joke}\n💪 ${card.hype}\n\n— built by Alfa`;
+  navigator.clipboard.writeText(text).then(()=>{const btn=document.getElementById('shareBtn');btn.textContent='✓ copied!';btn.classList.add('copied');showToast('Vibe copied! ✦');setTimeout(()=>{btn.textContent='↗ share my vibe';btn.classList.remove('copied');},2000);}).catch(()=>showToast('Try copying manually!'));
+}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function resetVibe(){
+  document.getElementById('moodInput').value='';
+  document.getElementById('moodTag').classList.remove('visible');
+  document.getElementById('actions').style.display='none';
+  currentResult=null;
+  document.getElementById('cards').innerHTML=`
+    <div class="card music empty">${icons.music}<div class="card-label">Song for you</div><div class="card-content">Your music match will appear here</div></div>
+    <div class="card task empty">${icons.task}<div class="card-label">One tiny task</div><div class="card-content">Your micro-mission will appear here</div></div>
+    <div class="card joke empty">${icons.joke}<div class="card-label">Today's roast</div><div class="card-content">A joke just for your mood</div></div>
+    <div class="card hype empty">${icons.hype}<div class="card-label">Hype line</div><div class="card-content">Your personal hype will appear here</div></div>`;
+  document.getElementById('moodInput').focus();
+}
+document.getElementById('moodInput').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();checkVibe();}});
+initStreak();renderHistory();
+</script>
+</body>
+</html>
